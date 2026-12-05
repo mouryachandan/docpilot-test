@@ -40,3 +40,15 @@ export function resetDbCache() {
 export function newId(prefix) {
   return `${prefix}_${crypto.randomBytes(4).toString('hex')}`;
 }
+
+let lock = Promise.resolve();
+
+/** Serialize read-modify-write so two requests cannot spend the same credit. */
+export function withLock(fn) {
+  const run = lock.then(fn, fn);
+  lock = run.then(
+    () => {},
+    () => {},
+  );
+  return run;
+}

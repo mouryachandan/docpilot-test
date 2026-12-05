@@ -4,7 +4,6 @@ import crypto from 'node:crypto';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { config } from '../src/config.js';
 
 const dir = await mkdtemp(path.join(os.tmpdir(), 'docpilot-'));
 process.env.DB_PATH = path.join(dir, 'db.json');
@@ -44,7 +43,7 @@ async function login(email) {
 
 async function sendWebhook(event, times = 1) {
   const raw = JSON.stringify(event);
-  const signature = crypto.createHmac('sha256', config.webhookSecret).update(raw).digest('hex');
+  const signature = crypto.createHmac('sha256', 'whsec_test_123').update(raw).digest('hex');
   const results = [];
   for (let i = 0; i < times; i++) {
     const res = await fetch(base + '/api/payments/webhook', {
@@ -67,6 +66,27 @@ test('login works with the right password', async () => {
 test('login fails with a wrong password', async () => {
   const r = await call('POST', '/api/auth/login', { body: { email: 'asha@test.com', password: 'nope123' } });
   assert.equal(r.status, 401);
+});
+
+test('forged base64 user id is not accepted as a session token', async () => {
+  const fake = Buffer.from('u_asha').toString('base64');
+  const r = await call('GET', '/api/me', { token: fake });
+  assert.equal(r.status, 401);
+});
+
+test('cannot read another user file by id', async () => {
+  const token = await login('ravi@test.com');
+  const r = await call('GET', '/api/files/f_1001', { token });
+  assert.equal(r.status, 404);
+});
+
+test('payment webhook without a valid signature is rejected', async () => {
+  const res = await fetch(base + '/api/payments/webhook', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ type: 'payment.captured', data: { orderId: 'order_x' } }),
+  });
+  assert.equal(res.status, 401);
 });
 
 test('file list shows only my files', async () => {

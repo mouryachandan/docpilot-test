@@ -5,11 +5,17 @@ import { DAY_MS } from './plans.js';
 export function buildSeed(now = Date.now()) {
   const pw = () => hashPassword('test1234');
   const users = [
-    { id: 'u_asha', name: 'Asha Verma', email: 'asha@test.com', credits: 3, plan: null, planExpiresAt: null },
-    { id: 'u_ravi', name: 'Ravi Patel', email: 'ravi@test.com', credits: 0, plan: null, planExpiresAt: null },
-    { id: 'u_neha', name: 'Neha Jain', email: 'neha@test.com', credits: 0, plan: 'weekly', planExpiresAt: now - 3 * DAY_MS },
-    { id: 'u_kiran', name: 'Kiran Rao', email: 'kiran@test.com', credits: 1, plan: null, planExpiresAt: null },
-  ].map((u) => ({ ...u, passwordHash: pw(), createdAt: now - 30 * DAY_MS }));
+    { id: 'u_asha', name: 'Asha Verma', email: 'asha@test.com', credits: 3, plan: null, planExpiresAt: null, referralCode: 'ASHA01' },
+    { id: 'u_ravi', name: 'Ravi Patel', email: 'ravi@test.com', credits: 0, plan: null, planExpiresAt: null, referralCode: 'RAVI02' },
+    { id: 'u_neha', name: 'Neha Jain', email: 'neha@test.com', credits: 0, plan: 'weekly', planExpiresAt: now - 3 * DAY_MS, referralCode: 'NEHA03' },
+    { id: 'u_kiran', name: 'Kiran Rao', email: 'kiran@test.com', credits: 1, plan: null, planExpiresAt: null, referralCode: 'KIRA04' },
+  ].map((u) => ({
+    ...u,
+    passwordHash: pw(),
+    createdAt: now - 30 * DAY_MS,
+    referralRewardCount: 0,
+    referredByUserId: null,
+  }));
 
   const files = [
     { id: 'f_1001', ownerId: 'u_asha', name: 'resume.pdf', sizeKb: 220, pages: 2 },
