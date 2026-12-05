@@ -48,9 +48,11 @@ export default function Dashboard({ onLogout }: { onLogout: () => void }) {
     setBusyFile(fileId);
     setMessage('');
     try {
-      await api.runTool(tool, fileId);
+      const result = await api.runTool(tool, fileId);
+      setMe((current) => (current ? { ...current, credits: result.credits } : current));
       setMessage(`Done: ${tool}`);
-      await loadJobs(page);
+      setPage(1);
+      await loadJobs(1);
     } catch (e) {
       if (e instanceof ApiError && e.code === 'NO_CREDITS') setMessage('No credits left. Please buy a pack.');
       else setMessage('Something went wrong');
