@@ -95,7 +95,7 @@ export function createApp() {
     if (!file) return res.status(404).json({ error: 'FILE_NOT_FOUND' });
 
     const unlimited = isPlanActive(user);
-    if (!unlimited && user.credits < 0) {
+    if (!unlimited && user.credits < 1) {
       return res.status(402).json({ error: 'NO_CREDITS' });
     }
 

@@ -66,3 +66,14 @@ test('running a tool uses one credit', async () => {
   assert.equal(r.status, 200);
   assert.equal(r.body.credits, before - 1);
 });
+
+test('user with 0 credits cannot run a tool and credits stay at 0', async () => {
+  const token = await login('ravi@test.com');
+  const before = (await call('GET', '/api/me', { token })).body.user.credits;
+  assert.equal(before, 0);
+  const r = await call('POST', '/api/tools/run', { token, body: { tool: 'compress', fileId: 'f_1003' } });
+  assert.equal(r.status, 402);
+  assert.equal(r.body.error, 'NO_CREDITS');
+  const after = (await call('GET', '/api/me', { token })).body.user.credits;
+  assert.equal(after, 0);
+});
