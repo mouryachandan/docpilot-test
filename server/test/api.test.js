@@ -67,6 +67,16 @@ test('running a tool uses one credit', async () => {
   assert.equal(r.body.credits, before - 1);
 });
 
+test('expired weekly plan is not treated as unlimited', async () => {
+  const token = await login('neha@test.com');
+  const me = await call('GET', '/api/me', { token });
+  assert.equal(me.body.user.planActive, false);
+  assert.equal(me.body.user.credits, 0);
+  const r = await call('POST', '/api/tools/run', { token, body: { tool: 'ocr', fileId: 'f_1004' } });
+  assert.equal(r.status, 402);
+  assert.equal(r.body.error, 'NO_CREDITS');
+});
+
 test('user with 0 credits cannot run a tool and credits stay at 0', async () => {
   const token = await login('ravi@test.com');
   const before = (await call('GET', '/api/me', { token })).body.user.credits;
