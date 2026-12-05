@@ -84,6 +84,20 @@ test('running a tool uses one credit', async () => {
   assert.equal(r.body.credits, before - 1);
 });
 
+test('job history page 1 is newest first and includes the latest run', async () => {
+  const token = await login('asha@test.com');
+  const all = await call('GET', '/api/jobs?page=1&limit=50', { token });
+  assert.ok(all.body.total >= 14);
+  const newest = all.body.items.reduce((a, b) => (a.createdAt >= b.createdAt ? a : b));
+  const page1 = await call('GET', '/api/jobs?page=1&limit=10', { token });
+  assert.equal(page1.status, 200);
+  assert.equal(page1.body.items.length, 10);
+  assert.equal(page1.body.items[0].id, newest.id);
+  for (let i = 1; i < page1.body.items.length; i++) {
+    assert.ok(page1.body.items[i - 1].createdAt >= page1.body.items[i].createdAt);
+  }
+});
+
 test('duplicate payment webhook does not grant credits twice', async () => {
   const token = await login('kiran@test.com');
   const before = (await call('GET', '/api/me', { token })).body.user.credits;
