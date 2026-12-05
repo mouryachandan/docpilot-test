@@ -123,7 +123,7 @@ export function createApp() {
     const all = db.jobs
       .filter((j) => j.userId === req.userId)
       .sort((a, b) => b.createdAt - a.createdAt);
-    const items = all.slice(page * limit, page * limit + limit);
+    const items = all.slice((page - 1) * limit, page * limit);
     res.json({ items, page, limit, total: all.length });
   });
 
@@ -168,6 +168,12 @@ export function createApp() {
     const db = await readDb();
     const order = db.orders.find((o) => o.id === orderId);
     if (!order) return res.status(404).json({ error: 'ORDER_NOT_FOUND' });
+
+    // Gateways retry the same event. Applying credit only on the first capture
+    // keeps a ₹9 pack at 10 credits instead of doubling it.
+    if (order.status === 'paid') {
+      return res.json({ ok: true, duplicate: true });
+    }
 
     const user = db.users.find((u) => u.id === order.userId);
     const pack = PACKS[order.pack];

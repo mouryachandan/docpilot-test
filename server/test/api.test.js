@@ -1,8 +1,10 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { config } from '../src/config.js';
 
 const dir = await mkdtemp(path.join(os.tmpdir(), 'docpilot-'));
 process.env.DB_PATH = path.join(dir, 'db.json');
@@ -40,6 +42,21 @@ async function login(email) {
   return r.body.token;
 }
 
+async function sendWebhook(event, times = 1) {
+  const raw = JSON.stringify(event);
+  const signature = crypto.createHmac('sha256', config.webhookSecret).update(raw).digest('hex');
+  const results = [];
+  for (let i = 0; i < times; i++) {
+    const res = await fetch(base + '/api/payments/webhook', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-signature': signature },
+      body: raw,
+    });
+    results.push({ status: res.status, body: await res.json() });
+  }
+  return results;
+}
+
 test('login works with the right password', async () => {
   const r = await call('POST', '/api/auth/login', { body: { email: 'asha@test.com', password: 'test1234' } });
   assert.equal(r.status, 200);
@@ -65,6 +82,22 @@ test('running a tool uses one credit', async () => {
   const r = await call('POST', '/api/tools/run', { token, body: { tool: 'compress', fileId: 'f_1001' } });
   assert.equal(r.status, 200);
   assert.equal(r.body.credits, before - 1);
+});
+
+test('duplicate payment webhook does not grant credits twice', async () => {
+  const token = await login('kiran@test.com');
+  const before = (await call('GET', '/api/me', { token })).body.user.credits;
+  const created = await call('POST', '/api/payments/create-order', { token, body: { pack: 'pack10' } });
+  assert.equal(created.status, 201);
+  const orderId = created.body.order.id;
+  const hits = await sendWebhook(
+    { type: 'payment.captured', data: { orderId, paymentId: 'pay_dup_test' } },
+    2,
+  );
+  assert.equal(hits[0].status, 200);
+  assert.equal(hits[1].status, 200);
+  const after = (await call('GET', '/api/me', { token })).body.user.credits;
+  assert.equal(after, before + 10);
 });
 
 test('expired weekly plan is not treated as unlimited', async () => {
