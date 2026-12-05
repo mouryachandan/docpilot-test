@@ -14,6 +14,7 @@ export default function Dashboard({ onLogout }: { onLogout: () => void }) {
   const [busyFile, setBusyFile] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [order, setOrder] = useState<Order | null>(null);
+  const [copied, setCopied] = useState(false);
 
   async function loadMe() {
     try {
@@ -98,6 +99,31 @@ export default function Dashboard({ onLogout }: { onLogout: () => void }) {
           <button onClick={() => buy('monthly')}>₹79 · Monthly</button>
         </div>
       </section>
+
+      {me.referralCode && (
+        <section className="card">
+          <div className="row">
+            <div>
+              <div className="muted">Your referral code</div>
+              <div className="big">{me.referralCode}</div>
+              <div className="muted small">Friends get +5 credits, and so do you (up to 20 people).</div>
+            </div>
+            <button
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(me.referralCode || '');
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1500);
+                } catch {
+                  setMessage('Could not copy');
+                }
+              }}
+            >
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+          </div>
+        </section>
+      )}
 
       {order && (
         <section className="card notice">

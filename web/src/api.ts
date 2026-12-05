@@ -6,6 +6,7 @@ export type User = {
   plan: string | null;
   planExpiresAt: number | null;
   planActive: boolean;
+  referralCode?: string;
 };
 
 export type FileItem = { id: string; ownerId: string; name: string; sizeKb: number; pages: number };
@@ -53,6 +54,13 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
 export const api = {
   login: (email: string, password: string) =>
     request<{ token: string; user: User }>('POST', '/api/auth/login', { email, password }),
+  signup: (name: string, email: string, password: string, referralCode?: string) =>
+    request<{ token: string; user: User }>('POST', '/api/auth/signup', {
+      name,
+      email,
+      password,
+      ...(referralCode ? { referralCode } : {}),
+    }),
   me: () => request<{ user: User }>('GET', '/api/me'),
   files: () => request<{ items: FileItem[] }>('GET', '/api/files'),
   jobs: (page: number, limit = 10) =>
